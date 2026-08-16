@@ -31,7 +31,7 @@ export async function POST(request: Request) {
         const response = await fetch(scriptUrl, {
           method: "POST",
           headers: {
-            "Content-Type": "text/plain;charset=utf-8", // Apps Script friendly
+            "Content-Type": "text/plain;charset=utf-8",
           },
           body: JSON.stringify({
             action: "createBooking",
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
             kids: body.kids,
             location: body.location.trim(),
           }),
+          redirect: "follow",
           cache: "no-store",
         });
 

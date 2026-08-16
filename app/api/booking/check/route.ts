@@ -29,6 +29,7 @@ export async function POST(request: Request) {
             action: "checkBooking",
             whatsapp: normalizedPhone,
           }),
+          redirect: "follow",
           cache: "no-store",
         });
 
