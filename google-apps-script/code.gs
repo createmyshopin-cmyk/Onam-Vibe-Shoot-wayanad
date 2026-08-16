@@ -3,21 +3,19 @@
  * 
  * Instructions:
  * 1. Open Google Sheets -> Create spreadsheet named "Onam Strangers Vibe 2026".
- * 2. Ensure tab name is "Bookings".
- * 3. Go to Extensions -> Apps Script.
- * 4. Paste this complete script into Code.gs.
- * 5. If your script is NOT created via Extensions -> Apps Script, paste your Google Sheet ID in SPREADSHEET_ID below.
- * 6. Click Deploy -> New deployment.
- * 7. Select type: "Web App".
- * 8. Set "Execute as": "Me".
- * 9. Set "Who has access": "Anyone".
- * 10. Copy the Web App URL into your Next.js .env.local file as NEXT_PUBLIC_GOOGLE_SCRIPT_URL.
+ * 2. Go to Extensions -> Apps Script.
+ * 3. Replace all code in Code.gs with this script.
+ * 4. (Optional) If script was created from script.google.com, paste your Google Sheet ID in SPREADSHEET_ID below.
+ * 5. Click Deploy -> New deployment (or Manage Deployments -> Edit -> New Version).
+ * 6. Set "Execute as": "Me".
+ * 7. Set "Who has access": "Anyone" (VERY IMPORTANT!).
+ * 8. Copy the Web App URL into your Next.js .env.local file as NEXT_PUBLIC_GOOGLE_SCRIPT_URL.
  */
 
 const SHEET_NAME = "Bookings";
 
-// OPTIONAL: If your script is unbound or created directly from script.google.com,
-// paste your Google Sheet ID here (found in your sheet URL: docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit)
+// OPTIONAL: Paste your Google Sheet ID here if your script is not bound to a spreadsheet
+// (Found in Sheet URL: docs.google.com/spreadsheets/d/YOUR_SHEET_ID_HERE/edit)
 const SPREADSHEET_ID = ""; 
 
 const ADULT_PRICE = 999;
@@ -26,7 +24,6 @@ const ADULT_ADVANCE_PRICE = 500;
 const KID_ADVANCE_PRICE = 250;
 
 function doGet(e) {
-  // Support simple GET parameters for checking booking
   const params = e ? e.parameter : {};
   if (params.action === "checkBooking" && params.whatsapp) {
     const result = checkBooking({ whatsapp: params.whatsapp });
@@ -41,16 +38,18 @@ function doGet(e) {
 
 function doPost(e) {
   try {
-    let contents;
+    let contents = {};
     if (e && e.postData && e.postData.contents) {
-      contents = JSON.parse(e.postData.contents);
+      try {
+        contents = JSON.parse(e.postData.contents);
+      } catch (parseErr) {
+        contents = e.parameter || {};
+      }
     } else if (e && e.parameter) {
       contents = e.parameter;
-    } else {
-      return createJsonResponse({ success: false, error: "No payload provided" });
     }
 
-    const action = contents.action;
+    const action = contents.action || "createBooking";
 
     if (action === "createBooking") {
       const result = createBooking(contents);
@@ -59,7 +58,7 @@ function doPost(e) {
       const result = checkBooking(contents);
       return createJsonResponse(result);
     } else {
-      return createJsonResponse({ success: false, error: "Invalid action" });
+      return createJsonResponse({ success: false, error: "Invalid action: " + action });
     }
   } catch (err) {
     return createJsonResponse({ success: false, error: err.toString() });
@@ -73,14 +72,18 @@ function createJsonResponse(data) {
 }
 
 /**
- * Gets the target spreadsheet (bound or by ID)
+ * Gets target spreadsheet (active bound sheet or via SPREADSHEET_ID)
  */
 function getSpreadsheet() {
   if (SPREADSHEET_ID && SPREADSHEET_ID.toString().trim() !== "") {
     return SpreadsheetApp.openById(SPREADSHEET_ID.toString().trim());
   }
-  const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
+  try {
+    const active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) return active;
+  } catch (e) {
+    // Bound sheet lookup failed
+  }
   throw new Error("No Google Sheet connected. Open your Google Sheet, go to Extensions -> Apps Script, and paste Code.gs there, OR set SPREADSHEET_ID at top of Code.gs.");
 }
 
@@ -100,16 +103,22 @@ function normalizePhone(phone) {
 }
 
 /**
- * Ensures header row exists in the Bookings sheet
+ * Gets or creates the target sheet tab (defaults to first tab if "Bookings" tab doesn't exist)
  */
 function getOrCreateSheet() {
   const ss = getSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
+  
   if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
+    const sheets = ss.getSheets();
+    if (sheets && sheets.length > 0) {
+      sheet = sheets[0]; // Use active first tab (e.g. Sheet1)
+    } else {
+      sheet = ss.insertSheet(SHEET_NAME);
+    }
   }
 
-  // Check if header row exists
+  // Ensure header row exists
   if (sheet.getLastRow() === 0) {
     sheet.appendRow([
       "Entry ID",          // Col A
@@ -129,10 +138,14 @@ function getOrCreateSheet() {
     ]);
 
     // Apply header formatting
-    const headerRange = sheet.getRange(1, 1, 1, 14);
-    headerRange.setBackground("#ea580c");
-    headerRange.setFontColor("#ffffff");
-    headerRange.setFontWeight("bold");
+    try {
+      const headerRange = sheet.getRange(1, 1, 1, 14);
+      headerRange.setBackground("#ea580c");
+      headerRange.setFontColor("#ffffff");
+      headerRange.setFontWeight("bold");
+    } catch (err) {
+      // Ignore formatting error
+    }
   }
 
   return sheet;
@@ -152,7 +165,7 @@ function createBooking(data) {
     const normalizedPhone = normalizePhone(rawPhone);
 
     if (!normalizedPhone || normalizedPhone.length !== 10) {
-      return { success: false, error: "Invalid WhatsApp phone number" };
+      return { success: false, error: "Invalid 10-digit WhatsApp phone number" };
     }
 
     const name = (data.name || "").toString().trim();
@@ -281,18 +294,15 @@ function findBookingByPhone(sheet, targetPhone) {
     var sheetPhone = normalizePhone(row[2]);
 
     if (sheetPhone === targetPhone) {
-      // Map row to Booking object
       var adultsCount = Number(row[3]);
       var kidsCount = Number(row[4]);
       var adultAmt = Number(row[6]);
       var kidsAmt = Number(row[7]);
       var totalAmt = Number(row[8]);
       
-      // Calculate advance per person if not specified in row
-      var advanceAmt = row[9] ? Number(row[9]) : ((adultsCount * ADULT_ADVANCE_PRICE) + (kidsCount * KID_ADVANCE_PRICE));
+      var advanceAmt = (adultsCount * ADULT_ADVANCE_PRICE) + (kidsCount * KID_ADVANCE_PRICE);
       var paymentStat = row[12] || "Not Paid";
       
-      // Calculate dynamic balance based on current Payment Status in Sheet
       var balanceAmt = totalAmt - advanceAmt;
       if (paymentStat === "Full Paid") {
         balanceAmt = 0;
@@ -331,7 +341,6 @@ function generateNextEntryId(sheet) {
     return "SWOV001";
   }
 
-  // Get all existing Entry IDs from column A
   const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
   var maxNum = 0;
 
@@ -348,4 +357,19 @@ function generateNextEntryId(sheet) {
   var nextNum = maxNum + 1;
   var paddedNum = ("000" + nextNum).slice(-3);
   return "SWOV" + paddedNum;
+}
+
+/**
+ * Built-in test function to verify sheet connection directly inside Apps Script editor.
+ * Select 'testScript' in Apps Script toolbar and click 'Run'.
+ */
+function testScript() {
+  const res = createBooking({
+    name: "Test User",
+    whatsapp: "9999988888",
+    adults: 2,
+    kids: 1,
+    location: "Test Location"
+  });
+  Logger.log(JSON.stringify(res));
 }
