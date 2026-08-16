@@ -2,21 +2,18 @@
  * ONAM STRANGERS VIBE 2026 - Google Apps Script Web App Backend
  * 
  * Instructions:
- * 1. Open Google Sheets -> Create spreadsheet named "Onam Strangers Vibe 2026".
- * 2. Go to Extensions -> Apps Script.
- * 3. Replace all code in Code.gs with this script.
- * 4. (Optional) If script was created from script.google.com, paste your Google Sheet ID in SPREADSHEET_ID below.
- * 5. Click Deploy -> New deployment (or Manage Deployments -> Edit -> New Version).
- * 6. Set "Execute as": "Me".
- * 7. Set "Who has access": "Anyone" (VERY IMPORTANT!).
- * 8. Copy the Web App URL into your Next.js .env.local file as NEXT_PUBLIC_GOOGLE_SCRIPT_URL.
+ * 1. Open Google Sheets -> Extensions -> Apps Script.
+ * 2. Replace ALL code in Code.gs with this complete script.
+ * 3. Click Deploy -> Manage deployments -> Edit -> New Version.
+ * 4. Set "Execute as": "Me".
+ * 5. Set "Who has access": "Anyone" (CRITICAL STEP!).
+ * 6. Click Deploy.
  */
 
 const SHEET_NAME = "Bookings";
 
-// OPTIONAL: Paste your Google Sheet ID here if your script is not bound to a spreadsheet
-// (Found in Sheet URL: docs.google.com/spreadsheets/d/YOUR_SHEET_ID_HERE/edit)
-const SPREADSHEET_ID = ""; 
+// Connected Google Sheet ID (from: docs.google.com/spreadsheets/d/1mpPL1xzvuvzeZXtCdn8dnMj4m2NbCIx7mqLI0IDnR0M/edit)
+const SPREADSHEET_ID = "1mpPL1xzvuvzeZXtCdn8dnMj4m2NbCIx7mqLI0IDnR0M"; 
 
 const ADULT_PRICE = 999;
 const KID_PRICE = 499;
@@ -72,7 +69,7 @@ function createJsonResponse(data) {
 }
 
 /**
- * Gets target spreadsheet (active bound sheet or via SPREADSHEET_ID)
+ * Gets target spreadsheet by explicit ID
  */
 function getSpreadsheet() {
   if (SPREADSHEET_ID && SPREADSHEET_ID.toString().trim() !== "") {
@@ -84,7 +81,7 @@ function getSpreadsheet() {
   } catch (e) {
     // Bound sheet lookup failed
   }
-  throw new Error("No Google Sheet connected. Open your Google Sheet, go to Extensions -> Apps Script, and paste Code.gs there, OR set SPREADSHEET_ID at top of Code.gs.");
+  throw new Error("No Google Sheet connected. Set SPREADSHEET_ID at top of Code.gs.");
 }
 
 /**
@@ -157,7 +154,6 @@ function getOrCreateSheet() {
 function createBooking(data) {
   const lock = LockService.getScriptLock();
   try {
-    // Wait up to 10 seconds for concurrent requests
     lock.waitLock(10000);
 
     const sheet = getOrCreateSheet();
