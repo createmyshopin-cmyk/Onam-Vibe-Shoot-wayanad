@@ -1,82 +1,81 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import confetti from "canvas-confetti";
 import { Booking } from "@/lib/types";
 import BookingCard from "./BookingCard";
 import { generateWhatsAppLink } from "@/lib/whatsapp";
-import { X, PartyPopper, ExternalLink } from "lucide-react";
+import { X, Sparkles, ExternalLink } from "lucide-react";
 
-interface Props {
-  booking: Booking;
-  isExisting: boolean;
+interface BookingResultModalProps {
+  booking: Booking | null;
+  isOpen?: boolean;
   onClose: () => void;
+  isExisting?: boolean;
 }
 
-export default function BookingResultModal({ booking, isExisting, onClose }: Props) {
+export default function BookingResultModal({
+  booking,
+  isOpen = true,
+  onClose,
+  isExisting = false,
+}: BookingResultModalProps) {
   const [countdown, setCountdown] = useState(3);
 
-  const whatsappUrl = generateWhatsAppLink(booking);
+  const activeOpen = isOpen && Boolean(booking);
 
   useEffect(() => {
-    if (!isExisting) {
-      try {
-        confetti({
-          particleCount: 90,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ["#ea580c", "#16a34a", "#f97316", "#22c55e", "#09090b"],
-        });
-      } catch (e) {
-        // Fallback silently
-      }
-    }
-  }, [isExisting]);
-
-  // 3-second auto redirect countdown to WhatsApp
-  useEffect(() => {
-    if (countdown <= 0) {
-      // Auto redirect to WhatsApp
-      window.location.href = whatsappUrl;
+    if (!activeOpen || !booking) {
+      setCountdown(3);
       return;
     }
 
-    const timer = setTimeout(() => {
-      setCountdown((prev) => prev - 1);
+    const whatsappUrl = generateWhatsAppLink(booking);
+    setCountdown(3);
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          // 3-second auto-redirect to WhatsApp
+          window.location.href = whatsappUrl;
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
-    return () => clearTimeout(timer);
-  }, [countdown, whatsappUrl]);
+    return () => clearInterval(timer);
+  }, [activeOpen, booking]);
+
+  if (!activeOpen || !booking) return null;
+
+  const whatsappUrl = generateWhatsAppLink(booking);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/70 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-lg my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-fadeIn overflow-y-auto">
+      <div className="relative w-full max-w-lg my-8 bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-stone-200">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute -top-3 -right-3 z-10 w-9 h-9 rounded-full bg-white border border-stone-300 text-stone-700 flex items-center justify-center hover:bg-orange-50 hover:text-orange-600 transition-colors shadow-lg cursor-pointer font-bold"
+          className="absolute top-4 right-4 p-2 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors z-10"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {!isExisting ? (
-          <div className="text-center mb-4">
-            <div className="w-14 h-14 rounded-full bg-orange-100 border border-orange-300 text-orange-600 mx-auto flex items-center justify-center mb-2 animate-bounce">
-              <PartyPopper className="w-8 h-8" />
-            </div>
-            <h2 className="text-3xl font-black text-zinc-900">🎉 You&apos;re Registered!</h2>
-            <p className="text-stone-600 text-xs sm:text-sm font-semibold mt-1">
-              Your registration for Onam Strangers Vibe 2026 has been logged.
-            </p>
+        {/* Success Header */}
+        <div className="text-center mb-5">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mb-3 shadow-inner">
+            <Sparkles className="w-7 h-7" />
           </div>
-        ) : (
-          <div className="text-center mb-4">
-            <h2 className="text-2xl font-black text-amber-700">Existing Booking Found</h2>
-            <p className="text-stone-600 text-xs font-semibold">
-              This WhatsApp number is already registered in our system.
-            </p>
-          </div>
-        )}
+          <h2 className="text-2xl sm:text-3xl font-black text-zinc-900">
+            {isExisting ? "Existing Booking Found!" : "Registration Successful!"}
+          </h2>
+          <p className="text-sm font-semibold text-stone-600 mt-1">
+            {isExisting
+              ? "Your details are already recorded. Redirecting to WhatsApp helpline..."
+              : "Your spot is reserved. Redirecting to WhatsApp in 3 seconds to complete booking..."}
+          </p>
+        </div>
 
         {/* 3-Second Auto-Redirect Banner */}
         <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-extrabold flex items-center justify-between shadow-sm">
@@ -97,9 +96,9 @@ export default function BookingResultModal({ booking, isExisting, onClose }: Pro
 
         <BookingCard
           booking={booking}
-          isExistingAlert={isExisting}
-          hideRefreshButton={true}
-          countdown={countdown}
+          isExistingDuplicate={isExisting}
+          showRefreshButton={false}
+          autoRedirectCountdown={countdown}
         />
       </div>
     </div>
