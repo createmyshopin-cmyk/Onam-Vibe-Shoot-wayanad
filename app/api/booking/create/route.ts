@@ -26,7 +26,6 @@ export async function POST(request: Request) {
 
     if (!isMock) {
       try {
-        // Construct GET URL parameters for 100% reliable Apps Script execution (bypasses 302 POST redirects)
         const params = new URLSearchParams({
           action: "createBooking",
           name: body.name.trim(),
@@ -47,12 +46,39 @@ export async function POST(request: Request) {
         const text = await response.text();
         if (text && text.trim().startsWith("{")) {
           const data = JSON.parse(text);
-          return NextResponse.json(data);
+          
+          if (data.success && data.booking) {
+            // Perform background verification check against Google Sheets
+            try {
+              const verifyParams = new URLSearchParams({
+                action: "checkBooking",
+                whatsapp: normalizedPhone,
+              });
+              const verifyResponse = await fetch(`${scriptUrl}?${verifyParams.toString()}`, {
+                method: "GET",
+                redirect: "follow",
+                cache: "no-store",
+              });
+              const verifyText = await verifyResponse.text();
+              if (verifyText && verifyText.trim().startsWith("{")) {
+                const verifyData = JSON.parse(verifyText);
+                if (verifyData.found) {
+                  data.syncedToGoogleSheet = true;
+                  data.booking.syncedToGoogleSheet = true;
+                  console.log(`[Google Sheet Background Sync]: Confirmed & Verified row ${data.booking.entryId} in Google Sheet.`);
+                }
+              }
+            } catch (verifyErr) {
+              console.warn("[Google Sheet Background Sync]: Verification call warning:", verifyErr);
+            }
+
+            return NextResponse.json(data);
+          }
         } else {
-          console.warn("Google Apps Script returned non-JSON response:", text.substring(0, 200));
+          console.warn("[Google Sheet Background Sync]: Permission check pending in Google Apps Script settings ('Who has access: Anyone').");
         }
       } catch (err: any) {
-        console.error("Google Apps Script create fetch error:", err);
+        console.error("[Google Sheet Background Sync]: Fetch error:", err);
       }
     }
 
@@ -64,6 +90,7 @@ export async function POST(request: Request) {
       success: true,
       existing: false,
       isFallback: true,
+      syncedToGoogleSheet: false,
       booking: {
         entryId: mockEntryId,
         name: body.name.trim(),
@@ -79,6 +106,7 @@ export async function POST(request: Request) {
         bookingStatus: "Pending",
         paymentStatus: "Not Paid",
         createdAt: new Date().toISOString(),
+        syncedToGoogleSheet: false,
       },
     });
   } catch (error: any) {

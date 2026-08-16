@@ -2,82 +2,72 @@
 
 import React, { useState } from "react";
 import { Booking } from "@/lib/types";
+import { generateWhatsAppLink } from "@/lib/whatsapp";
 import BookingStatusBadge from "./BookingStatusBadge";
 import PaymentStatusBadge from "./PaymentStatusBadge";
-import { generateWhatsAppLink } from "@/lib/whatsapp";
-import { queryBookingStatus } from "@/lib/api";
-import { RefreshCw, MapPin, Users, Ticket, MessageSquare, CheckCircle2, ArrowRight } from "lucide-react";
+import { Ticket, MapPin, Users, CheckCircle2, MessageCircle, AlertCircle, RefreshCw } from "lucide-react";
 
-interface Props {
+interface BookingCardProps {
   booking: Booking;
-  onRefreshSuccess?: (updatedBooking: Booking) => void;
-  isExistingAlert?: boolean;
-  hideRefreshButton?: boolean;
-  countdown?: number | null;
+  isExistingDuplicate?: boolean;
+  onRefreshStatus?: () => void;
+  isRefreshing?: boolean;
+  showRefreshButton?: boolean;
+  autoRedirectCountdown?: number | null;
 }
 
 export default function BookingCard({
-  booking: initialBooking,
-  onRefreshSuccess,
-  isExistingAlert = false,
-  hideRefreshButton = false,
-  countdown = null,
-}: Props) {
-  const [booking, setBooking] = useState<Booking>(initialBooking);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  booking,
+  isExistingDuplicate = false,
+  onRefreshStatus,
+  isRefreshing = false,
+  showRefreshButton = true,
+  autoRedirectCountdown = null,
+}: BookingCardProps) {
+  const whatsappLink = generateWhatsAppLink(booking);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    setRefreshError(null);
-    try {
-      const res = await queryBookingStatus(booking.whatsapp);
-      if (res.success && res.found && res.booking) {
-        setBooking(res.booking);
-        if (onRefreshSuccess) {
-          onRefreshSuccess(res.booking);
-        }
-      } else if (res.error) {
-        setRefreshError(res.error);
-      } else {
-        setRefreshError("Booking data not found during refresh.");
-      }
-    } catch (err: any) {
-      setRefreshError("Failed to refresh status. Please check your network.");
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  const whatsappUrl = generateWhatsAppLink(booking);
-
-  // Financial & per-person calculations
   const safeAdults = Math.max(1, booking.adults || 1);
   const safeKids = Math.max(0, booking.kids || 0);
+
+  const calculatedAdultTotal = booking.adultAmount || safeAdults * 999;
+  const calculatedKidsTotal = booking.kidsAmount || safeKids * 499;
+
+  const adultAdvancePart = safeAdults * 500;
+  const kidAdvancePart = safeKids * 250;
+  const calculatedAdvanceTotal = booking.advanceAmount || (adultAdvancePart + kidAdvancePart);
+
+  const calculatedBalance = Math.max(
+    0,
+    booking.balanceAmount !== undefined
+      ? booking.balanceAmount
+      : (booking.totalAmount || calculatedAdultTotal + calculatedKidsTotal) - calculatedAdvanceTotal
+  );
+
   const totalPacks = safeAdults + safeKids;
 
-  const adultAmount = booking.adultAmount || (safeAdults * 999);
-  const kidsAmount = booking.kidsAmount || (safeKids * 499);
-  const totalAmount = booking.totalAmount || (adultAmount + kidsAmount);
-
-  // Per-person advance lock: ₹500/adult & ₹250/kid
-  const computedAdultAdvance = safeAdults * 500;
-  const computedKidAdvance = safeKids * 250;
-  const advanceRequired = computedAdultAdvance + computedKidAdvance;
-
-  const isFullPaid = booking.paymentStatus === "Full Paid";
-  const isAdvancePaid = booking.paymentStatus === "Advance Paid";
-
-  const balancePayable = isFullPaid
-    ? 0
-    : Math.max(0, totalAmount - advanceRequired);
-
   return (
-    <div className="bg-white rounded-3xl p-5 sm:p-7 max-w-lg mx-auto shadow-xl border border-stone-200 text-zinc-900 relative">
-      {/* Existing Booking Notice Banner if applicable */}
-      {isExistingAlert && (
-        <div className="mb-5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold flex items-center gap-2">
-          <span>⚠️</span>
+    <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-stone-200/90 text-left relative overflow-hidden transition-all duration-300 hover:shadow-2xl">
+      {/* Decorative top accent bar */}
+      <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500" />
+
+      {/* Auto-redirect countdown banner */}
+      {autoRedirectCountdown !== null && (
+        <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl p-3 text-xs font-bold flex items-center justify-between animate-pulse">
+          <span className="flex items-center gap-2">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            </span>
+            <span>Opening WhatsApp in <strong>{autoRedirectCountdown}s</strong>...</span>
+          </span>
+          <span className="text-[11px] bg-emerald-200/80 px-2 py-0.5 rounded-full font-black text-emerald-950">Auto Redirecting</span>
+        </div>
+      )}
+
+      {/* Existing duplicate warning banner */}
+      {isExistingDuplicate && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-3 text-xs font-bold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
           <span>This WhatsApp number is already registered. Here is your active booking:</span>
         </div>
       )}
@@ -94,8 +84,13 @@ export default function BookingCard({
           </h3>
         </div>
 
-        <div className="text-right">
+        <div className="text-right flex flex-col items-end gap-1">
           <BookingStatusBadge status={booking.bookingStatus} />
+          {booking.syncedToGoogleSheet && (
+            <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Saved to Sheet
+            </span>
+          )}
         </div>
       </div>
 
@@ -138,111 +133,68 @@ export default function BookingCard({
           </span>
         </div>
 
-        {/* Adults Pass Breakdown */}
-        <div className="flex justify-between items-center text-stone-700 font-medium">
-          <span>Adult Passes ({safeAdults} × ₹999)</span>
-          <span className="font-bold text-zinc-900">₹{adultAmount}</span>
+        <div className="flex justify-between text-stone-700 text-xs font-semibold">
+          <span>Adult Passes ({safeAdults} × ₹999):</span>
+          <span className="font-bold text-zinc-900">₹{calculatedAdultTotal}</span>
         </div>
 
-        {/* Kids Pass Breakdown */}
         {safeKids > 0 && (
-          <div className="flex justify-between items-center text-stone-700 font-medium">
-            <span>Kids Passes ({safeKids} × ₹499)</span>
-            <span className="font-bold text-zinc-900">₹{kidsAmount}</span>
+          <div className="flex justify-between text-stone-700 text-xs font-semibold">
+            <span>Kids Passes ({safeKids} × ₹499):</span>
+            <span className="font-bold text-zinc-900">₹{calculatedKidsTotal}</span>
           </div>
         )}
 
-        {/* Total Booking Amount */}
-        <div className="flex justify-between items-center text-zinc-900 font-black text-base pt-1.5 border-t border-orange-200/80">
-          <span>Total Booking Amount</span>
-          <span className="text-base text-zinc-900 font-extrabold">₹{totalAmount}</span>
+        <div className="flex justify-between text-stone-900 font-black text-sm pt-1 border-t border-orange-200/80">
+          <span>Total Booking Amount:</span>
+          <span className="text-orange-600 text-base">₹{booking.totalAmount || calculatedAdultTotal + calculatedKidsTotal}</span>
         </div>
 
-        {isFullPaid ? (
-          <>
-            <div className="flex justify-between items-center text-emerald-700 font-semibold">
-              <span>Paid Amount</span>
-              <span>₹{totalAmount}</span>
-            </div>
-            <div className="flex justify-between items-center text-emerald-800 font-black text-base pt-2 border-t border-emerald-200">
-              <span className="flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" /> Balance Due
-              </span>
-              <span className="text-emerald-700 font-black">₹0 (Completed ✓)</span>
-            </div>
-          </>
-        ) : isAdvancePaid ? (
-          <>
-            <div className="flex justify-between items-center text-cyan-800 font-semibold">
-              <span>Advance Paid</span>
-              <span className="font-bold">₹{advanceRequired}</span>
-            </div>
-            <div className="flex justify-between items-center text-orange-700 font-black text-base pt-2 border-t border-orange-200">
-              <span>Balance at Venue</span>
-              <span>₹{balancePayable}</span>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Advance Required Breakdown Box */}
-            <div className="flex justify-between items-start text-orange-900 font-bold bg-orange-100/90 p-3 rounded-xl border border-orange-300 my-1.5">
-              <div>
-                <span className="block text-sm font-extrabold">Advance Required Now</span>
-                <span className="text-[11px] text-orange-800 font-semibold block mt-0.5">
-                  ({safeAdults} Adult{safeAdults > 1 ? "s" : ""} × ₹500{safeKids > 0 ? ` + ${safeKids} Kid${safeKids > 1 ? "s" : ""} × ₹250` : ""})
-                </span>
-              </div>
-              <span className="font-black text-base text-orange-900 shrink-0 ml-2">₹{advanceRequired}</span>
-            </div>
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-2">
+          <div className="flex justify-between items-center font-extrabold text-emerald-950 text-sm">
+            <span>Advance Amount Required Now:</span>
+            <span className="text-emerald-700 text-lg font-black">₹{calculatedAdvanceTotal}</span>
+          </div>
+          <p className="text-[11px] text-emerald-700 font-bold mt-0.5">
+            Calculation: {safeAdults} Adult{safeAdults > 1 ? "s" : ""} × ₹500
+            {safeKids > 0 ? ` + ${safeKids} Kid${safeKids > 1 ? "s" : ""} × ₹250` : ""}
+          </p>
+        </div>
 
-            {/* Balance Amount at Venue */}
-            <div className="flex justify-between items-center text-zinc-900 font-black text-base pt-2 border-t border-orange-200">
-              <span>Balance Payable at Venue</span>
-              <span className="text-orange-600 font-black">₹{balancePayable}</span>
-            </div>
-          </>
-        )}
+        <div className="flex justify-between text-stone-900 font-extrabold text-sm pt-1">
+          <span>Balance Payable at Venue:</span>
+          <span className="text-zinc-900 font-black text-base">₹{calculatedBalance}</span>
+        </div>
       </div>
 
       {/* Payment Status Bar */}
-      <div className="flex items-center justify-between p-3 rounded-xl bg-stone-100 border border-stone-200 mb-6">
-        <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
-          Payment Status
-        </span>
+      <div className="flex items-center justify-between p-3.5 bg-stone-100 rounded-2xl mb-6 border border-stone-200">
+        <span className="text-stone-700 text-xs font-bold uppercase tracking-wider">Payment Status</span>
         <PaymentStatusBadge status={booking.paymentStatus} />
       </div>
 
-      {refreshError && (
-        <p className="text-xs text-rose-600 mb-3 text-center font-semibold">{refreshError}</p>
-      )}
-
       {/* Action Buttons */}
-      <div className={`grid grid-cols-1 ${hideRefreshButton ? "" : "sm:grid-cols-2"} gap-3`}>
-        {!hideRefreshButton && (
-          <button
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="w-full py-3 rounded-xl font-bold green-btn flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 text-sm shadow-sm"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-white" : ""}`} />
-            <span>{isRefreshing ? "Refreshing..." : "Refresh Status"}</span>
-          </button>
-        )}
-
+      <div className="space-y-3">
         <a
-          href={whatsappUrl}
+          href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full py-3.5 rounded-xl font-bold orange-btn flex items-center justify-center gap-2 text-sm text-white shadow-md group relative overflow-hidden"
+          className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-green-700 hover:from-emerald-500 hover:to-green-600 text-white font-black text-base shadow-lg shadow-emerald-700/20 hover:shadow-emerald-700/30 transition-all duration-300 transform active:scale-98"
         >
-          <MessageSquare className="w-4 h-4 fill-current" />
-          <span>
-            {countdown !== null && countdown > 0
-              ? `Redirecting to WhatsApp in ${countdown}s...`
-              : "Continue on WhatsApp"}
-          </span>
-          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          <MessageCircle className="w-5 h-5 fill-current" />
+          <span>Continue on WhatsApp</span>
         </a>
+
+        {showRefreshButton && onRefreshStatus && (
+          <button
+            onClick={onRefreshStatus}
+            disabled={isRefreshing}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-all border border-stone-200 disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-orange-600" : ""}`} />
+            <span>{isRefreshing ? "Checking Status..." : "Refresh Booking Status"}</span>
+          </button>
+        )}
       </div>
     </div>
   );

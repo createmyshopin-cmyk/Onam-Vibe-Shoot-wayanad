@@ -16,6 +16,7 @@ export interface Booking {
   bookingStatus: BookingStatus;
   paymentStatus: PaymentStatus;
   createdAt?: string;
+  syncedToGoogleSheet?: boolean;
 }
 
 export interface CreateBookingPayload {
@@ -29,6 +30,7 @@ export interface CreateBookingPayload {
 export interface CreateBookingResponse {
   success: boolean;
   existing?: boolean;
+  syncedToGoogleSheet?: boolean;
   booking?: Booking;
   message?: string;
   error?: string;
@@ -37,6 +39,7 @@ export interface CreateBookingResponse {
 export interface CheckBookingResponse {
   success: boolean;
   found?: boolean;
+  syncedToGoogleSheet?: boolean;
   booking?: Booking;
   message?: string;
   error?: string;
