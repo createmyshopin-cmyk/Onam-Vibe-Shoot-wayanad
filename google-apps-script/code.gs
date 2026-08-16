@@ -22,8 +22,14 @@ const KID_ADVANCE_PRICE = 250;
 
 function doGet(e) {
   const params = e ? e.parameter : {};
+  
+  if (params.action === "createBooking" || (params.name && params.whatsapp)) {
+    const result = createBooking(params);
+    return createJsonResponse(result);
+  }
+  
   if (params.action === "checkBooking" && params.whatsapp) {
-    const result = checkBooking({ whatsapp: params.whatsapp });
+    const result = checkBooking(params);
     return createJsonResponse(result);
   }
   
@@ -109,7 +115,7 @@ function getOrCreateSheet() {
   if (!sheet) {
     const sheets = ss.getSheets();
     if (sheets && sheets.length > 0) {
-      sheet = sheets[0]; // Use active first tab (e.g. Sheet1)
+      sheet = sheets[0]; // Use active first tab
     } else {
       sheet = ss.insertSheet(SHEET_NAME);
     }

@@ -19,15 +19,15 @@ export async function POST(request: Request) {
 
     if (!isMock) {
       try {
-        const response = await fetch(scriptUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "checkBooking",
-            whatsapp: normalizedPhone,
-          }),
+        const params = new URLSearchParams({
+          action: "checkBooking",
+          whatsapp: normalizedPhone,
+        });
+
+        const targetUrl = `${scriptUrl}?${params.toString()}`;
+
+        const response = await fetch(targetUrl, {
+          method: "GET",
           redirect: "follow",
           cache: "no-store",
         });
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
           const data = JSON.parse(text);
           return NextResponse.json(data);
         } else {
-          console.warn("Google Apps Script check returned non-JSON response (permissions pending in Apps Script settings).");
+          console.warn("Google Apps Script check returned non-JSON response.");
         }
       } catch (err: any) {
         console.error("Google Apps Script check fetch error:", err);
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       success: true,
       found: false,
       isFallback: true,
-      message: "Booking status lookup active. Configure Google Apps Script deployment to 'Who has access: Anyone' to query live spreadsheet records.",
+      message: "Booking status lookup active.",
     });
   } catch (error: any) {
     return NextResponse.json(

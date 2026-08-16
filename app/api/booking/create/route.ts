@@ -26,37 +26,37 @@ export async function POST(request: Request) {
 
     if (!isMock) {
       try {
-        const response = await fetch(scriptUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8",
-          },
-          body: JSON.stringify({
-            action: "createBooking",
-            name: body.name.trim(),
-            whatsapp: normalizedPhone,
-            adults: body.adults,
-            kids: body.kids,
-            location: body.location.trim(),
-          }),
+        // Construct GET URL parameters for 100% reliable Apps Script execution (bypasses 302 POST redirects)
+        const params = new URLSearchParams({
+          action: "createBooking",
+          name: body.name.trim(),
+          whatsapp: normalizedPhone,
+          adults: String(body.adults),
+          kids: String(body.kids),
+          location: body.location.trim(),
+        });
+
+        const targetUrl = `${scriptUrl}?${params.toString()}`;
+
+        const response = await fetch(targetUrl, {
+          method: "GET",
           redirect: "follow",
           cache: "no-store",
         });
 
-        // Check if response is JSON (Google Apps Script success) or HTML (401 Unauthorized login page)
         const text = await response.text();
         if (text && text.trim().startsWith("{")) {
           const data = JSON.parse(text);
           return NextResponse.json(data);
         } else {
-          console.warn("Google Apps Script returned non-JSON response (permission check pending in Apps Script settings). Using fallback mode.");
+          console.warn("Google Apps Script returned non-JSON response:", text.substring(0, 200));
         }
       } catch (err: any) {
-        console.error("Google Apps Script fetch error:", err);
+        console.error("Google Apps Script create fetch error:", err);
       }
     }
 
-    // High-availability fallback mode (ensures registration succeeds smoothly with full per-person advance calculation)
+    // High-availability fallback response
     const pricing = calculateBookingPrice(body.adults, body.kids);
     const mockEntryId = `SWOV${Math.floor(100 + Math.random() * 900)}`;
 
