@@ -206,16 +206,12 @@ export default function BookingForm({ onSuccess }: Props) {
             maxLength={2}
             autoComplete="off"
             enterKeyHint="next"
-            aria-describedby="booker-age-hint"
             value={age}
             onChange={(e) => handleAgeChange(e.target.value)}
             onBlur={handleAgeBlur}
             placeholder="e.g. 24"
             className="w-full px-4 py-3.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm font-semibold transition-all"
           />
-          <span id="booker-age-hint" className="text-[11px] text-stone-500 font-medium mt-1 block">
-            This is your age in years — not the number of tickets. Use the pass counters below.
-          </span>
           {isKidBooker && (
             <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">
               Age 5–11: choose a Kid pass (₹{EVENT_DETAILS.kidPrice}) in the counters below.
