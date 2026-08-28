@@ -11,7 +11,9 @@ export const EVENT_DETAILS = {
   adultAdvancePrice: 500,
   kidAdvancePrice: 250,
   defaultWhatsApp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "917356615100",
-  scriptUrl: process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || "",
+  scriptUrl:
+    process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL ||
+    "https://script.google.com/macros/s/AKfycbx13W1wNgbTDrvd6Q-Uy1hvlwuU_gbkkQ6m_CTlg6D7DiseVaKIRb5_y32f6PLEFWSLgw/exec",
 };
 
 export type AgePassBand = "under5" | "kid" | "adult";
