@@ -149,6 +149,19 @@ export default function BookingCard({
           <span>Total Booking Amount:</span>
           <span className="text-orange-600 text-base">₹{booking.totalAmount || calculatedAdultTotal + calculatedKidsTotal}</span>
         </div>
+
+        {(booking.advanceAmount || 0) > 0 && (
+          <>
+            <div className="flex justify-between text-emerald-800 text-xs font-semibold bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+              <span>Advance Already Paid:</span>
+              <span className="font-black">₹{booking.advanceAmount}</span>
+            </div>
+            <div className="flex justify-between text-stone-900 font-black text-sm">
+              <span>Balance Payable:</span>
+              <span className="text-orange-600 text-base">₹{booking.balanceAmount ?? Math.max(0, (booking.totalAmount || 0) - booking.advanceAmount)}</span>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Payment Status Bar */}

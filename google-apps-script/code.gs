@@ -18,6 +18,8 @@ const SPREADSHEET_ID = "1mpPL1xzvuvzeZXtCdn8dnMj4m2NbCIx7mqLI0IDnR0M";
 const ADULT_PRICE = 999;
 const KID_PRICE = 499;
 const UNDER12_PRICE = 0;
+const ADULT_ADVANCE_PRICE = 500;
+const KID_ADVANCE_PRICE = 250;
 
 function doGet(e) {
   const params = e ? e.parameter : {};
@@ -217,13 +219,16 @@ function createBooking(data) {
     const kidsAmount = kids * KID_PRICE;
     const totalAmount = adultAmount + kidsAmount + (under12 * UNDER12_PRICE);
 
-    const advanceAmount = 0;
-    const balanceAmount = totalAmount;
+    const advanceAlreadyPaid = String(data.advanceAlreadyPaid || "").toLowerCase() === "true" || data.advanceAlreadyPaid === true;
+    const advanceAmount = advanceAlreadyPaid
+      ? (adults * ADULT_ADVANCE_PRICE) + (kids * KID_ADVANCE_PRICE)
+      : 0;
+    const balanceAmount = Math.max(0, totalAmount - advanceAmount);
 
     // 3. Generate Next Entry ID safely (SWOV001, SWOV002, ...)
     const nextId = generateNextEntryId(sheet);
-    const bookingStatus = "Pending";
-    const paymentStatus = "Not Paid";
+    const bookingStatus = "Confirmed";
+    const paymentStatus = advanceAlreadyPaid ? "Advance Paid" : "Not Paid";
     const createdAt = new Date().toISOString();
 
     // 4. Append row to sheet
@@ -329,11 +334,12 @@ function findBookingByPhone(sheet, targetPhone) {
       var adultAmt = Number(row[6]);
       var kidsAmt = Number(row[7]);
       var totalAmt = Number(row[8]);
+      var advanceAmt = Number(row[9]) || 0;
       var paymentStat = row[12] || "Not Paid";
       var ageVal = row.length > 14 ? Number(row[14]) || 0 : 0;
       var under12Count = row.length > 15 ? Number(row[15]) || 0 : 0;
 
-      var balanceAmt = paymentStat === "Full Paid" ? 0 : totalAmt;
+      var balanceAmt = paymentStat === "Full Paid" ? 0 : Math.max(0, totalAmt - advanceAmt);
 
       return {
         entryId: String(row[0]),
@@ -347,9 +353,9 @@ function findBookingByPhone(sheet, targetPhone) {
         adultAmount: adultAmt,
         kidsAmount: kidsAmt,
         totalAmount: totalAmt,
-        advanceAmount: 0,
+        advanceAmount: advanceAmt,
         balanceAmount: balanceAmt,
-        bookingStatus: String(row[11] || "Pending"),
+        bookingStatus: String(row[11] || "Confirmed"),
         paymentStatus: String(paymentStat),
         createdAt: row[13] ? String(row[13]) : ""
       };

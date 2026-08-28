@@ -68,12 +68,12 @@ export default function BookingResultModal({
             <Sparkles className="w-7 h-7" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-zinc-900">
-            {isExisting ? "Existing Booking Found!" : "Registration Successful!"}
+            {isExisting ? "Existing Booking Found!" : "Thank you for Booking"}
           </h2>
           <p className="text-sm font-semibold text-stone-600 mt-1">
             {isExisting
               ? "Your details are already recorded. Redirecting to WhatsApp helpline..."
-              : "Your spot is reserved. Redirecting to WhatsApp in 3 seconds to complete booking..."}
+              : "Your booking is confirmed. Redirecting to WhatsApp in 3 seconds..."}
           </p>
         </div>
 

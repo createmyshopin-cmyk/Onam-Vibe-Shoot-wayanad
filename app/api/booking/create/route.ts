@@ -43,6 +43,7 @@ export async function POST(request: Request) {
           kids: String(body.kids),
           under12: String(body.under12 || 0),
           location: body.location.trim(),
+          advanceAlreadyPaid: body.advanceAlreadyPaid ? "true" : "false",
         });
 
         const targetUrl = `${scriptUrl}?${params.toString()}`;
@@ -93,7 +94,8 @@ export async function POST(request: Request) {
     }
 
     // High-availability fallback response
-    const pricing = calculateBookingPrice(body.adults, body.kids, body.under12 || 0);
+    const advanceAlreadyPaid = Boolean(body.advanceAlreadyPaid);
+    const pricing = calculateBookingPrice(body.adults, body.kids, body.under12 || 0, advanceAlreadyPaid);
     const mockEntryId = `SWOV${Math.floor(100 + Math.random() * 900)}`;
 
     return NextResponse.json({
@@ -115,8 +117,8 @@ export async function POST(request: Request) {
         totalAmount: pricing.totalAmount,
         advanceAmount: pricing.advanceAmount,
         balanceAmount: pricing.balanceAmount,
-        bookingStatus: "Pending",
-        paymentStatus: "Not Paid",
+        bookingStatus: "Confirmed",
+        paymentStatus: advanceAlreadyPaid ? "Advance Paid" : "Not Paid",
         createdAt: new Date().toISOString(),
         syncedToGoogleSheet: false,
       },

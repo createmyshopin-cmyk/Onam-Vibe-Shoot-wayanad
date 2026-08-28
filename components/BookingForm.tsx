@@ -29,25 +29,42 @@ export default function BookingForm({ onSuccess }: Props) {
   const isUnder5Booker = ageBand === "under5";
   const minAdults = ageBand === "adult" || ageBand === null ? 1 : 0;
   const minKids = isKidBooker ? 1 : 0;
+  const minUnder5 = isUnder5Booker ? 1 : 0;
   const wasBand = useRef<typeof ageBand>(null);
 
-  useEffect(() => {
-    if (!ageBand) return;
-    if (wasBand.current === ageBand) return;
+  const applyPassBand = (band: typeof ageBand) => {
+    if (!band || wasBand.current === band) return;
     const previous = wasBand.current;
-    wasBand.current = ageBand;
+    wasBand.current = band;
 
-    if (ageBand === "kid") {
-      setKids((prev) => Math.max(1, prev));
+    // Move the booker's own pass by 1. Never use their age as a pack quantity.
+    if (band === "kid") {
+      setKids((count) => Math.max(1, count));
       if (previous === "adult" || previous === null) {
-        setAdults((prev) => Math.max(0, prev - 1));
+        setAdults((count) => Math.max(0, count - 1));
       }
-    } else if (ageBand === "under5") {
+    } else if (band === "under5") {
+      setUnder12((count) => Math.max(1, count));
       if (previous === "adult" || previous === null) {
-        setAdults((prev) => Math.max(0, prev - 1));
+        setAdults((count) => Math.max(0, count - 1));
       }
     } else {
-      setAdults((prev) => Math.max(1, prev));
+      setAdults((count) => Math.max(1, count));
+    }
+  };
+
+  const handleAgeChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 2);
+    setAge(digits);
+  };
+
+  const handleAgeBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    applyPassBand(getAgePassBand(parseInt(e.target.value, 10)));
+  };
+
+  useEffect(() => {
+    if (age.length === 2) {
+      applyPassBand(ageBand);
     }
   }, [age, ageBand]);
 
@@ -74,9 +91,23 @@ export default function BookingForm({ onSuccess }: Props) {
       return;
     }
 
-    const safeUnder12 = Math.max(0, under12);
-    const safeKids = isKidBooker ? Math.max(1, kids) : Math.max(0, kids);
-    const safeAdults = ageBand === "adult" || ageBand === null ? Math.max(1, adults) : Math.max(0, adults);
+    let safeAdults = Math.max(0, adults);
+    let safeKids = Math.max(0, kids);
+    let safeUnder12 = Math.max(0, under12);
+
+    if (ageBand === "kid") {
+      if (safeKids < 1) {
+        safeKids = 1;
+        if (safeAdults > 0) safeAdults -= 1;
+      }
+    } else if (ageBand === "under5") {
+      if (safeUnder12 < 1) {
+        safeUnder12 = 1;
+        if (safeAdults > 0) safeAdults -= 1;
+      }
+    } else {
+      safeAdults = Math.max(1, safeAdults);
+    }
 
     if (safeAdults + safeKids + safeUnder12 < 1) {
       setErrorMessage("Please add at least one guest.");
@@ -162,30 +193,37 @@ export default function BookingForm({ onSuccess }: Props) {
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
-            Age <span className="text-rose-500">*</span>
+          <label htmlFor="booker-age" className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1.5">
+            Your Age (years) <span className="text-rose-500">*</span>
           </label>
           <input
-            type="text"
+            id="booker-age"
+            name="bookerAge"
+            type="tel"
             required
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={2}
             autoComplete="off"
             enterKeyHint="next"
+            aria-describedby="booker-age-hint"
             value={age}
-            onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 2))}
+            onChange={(e) => handleAgeChange(e.target.value)}
+            onBlur={handleAgeBlur}
             placeholder="e.g. 24"
             className="w-full px-4 py-3.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm font-semibold transition-all"
           />
+          <span id="booker-age-hint" className="text-[11px] text-stone-500 font-medium mt-1 block">
+            This is your age in years — not the number of tickets. Use the pass counters below.
+          </span>
           {isKidBooker && (
             <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">
-              Age 5–11: Kid pass ₹{EVENT_DETAILS.kidPrice} — added to the total.
+              Age 5–11: choose a Kid pass (₹{EVENT_DETAILS.kidPrice}) in the counters below.
             </span>
           )}
           {isUnder5Booker && (
             <span className="text-[11px] text-emerald-700 font-semibold mt-1 block">
-              Under 5: free entry — this guest is not added to the total.
+              Under 5: choose the free Under 5 counter below — this age is not a ticket quantity.
             </span>
           )}
         </div>
@@ -249,17 +287,19 @@ export default function BookingForm({ onSuccess }: Props) {
             <div className="flex items-center justify-between">
               <button
                 type="button"
+                aria-label="Remove one adult pass"
                 onClick={() => setAdults((prev) => Math.max(minAdults, prev - 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-orange-300 flex items-center justify-center text-orange-700 hover:bg-orange-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="text-xl font-black text-zinc-900 w-8 text-center">
+              <span className="text-xl font-black text-zinc-900 w-10 text-center tabular-nums">
                 {adults}
               </span>
               <button
                 type="button"
-                onClick={() => setAdults((prev) => prev + 1)}
+                aria-label="Add one adult pass"
+                onClick={() => setAdults((prev) => Math.min(30, prev + 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-orange-300 flex items-center justify-center text-orange-700 hover:bg-orange-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
@@ -278,17 +318,19 @@ export default function BookingForm({ onSuccess }: Props) {
             <div className="flex items-center justify-between">
               <button
                 type="button"
+                aria-label="Remove one kid pass"
                 onClick={() => setKids((prev) => Math.max(minKids, prev - 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-emerald-300 flex items-center justify-center text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="text-xl font-black text-zinc-900 w-8 text-center">
+              <span className="text-xl font-black text-zinc-900 w-10 text-center tabular-nums">
                 {kids}
               </span>
               <button
                 type="button"
-                onClick={() => setKids((prev) => prev + 1)}
+                aria-label="Add one kid pass"
+                onClick={() => setKids((prev) => Math.min(30, prev + 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-emerald-300 flex items-center justify-center text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
@@ -307,17 +349,19 @@ export default function BookingForm({ onSuccess }: Props) {
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setUnder12((prev) => Math.max(0, prev - 1))}
+                aria-label="Remove one under 5 guest"
+                onClick={() => setUnder12((prev) => Math.max(minUnder5, prev - 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-stone-300 flex items-center justify-center text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <span className="text-xl font-black text-zinc-900 w-8 text-center">
+              <span className="text-xl font-black text-zinc-900 w-10 text-center tabular-nums">
                 {under12}
               </span>
               <button
                 type="button"
-                onClick={() => setUnder12((prev) => prev + 1)}
+                aria-label="Add one under 5 guest"
+                onClick={() => setUnder12((prev) => Math.min(30, prev + 1))}
                 className="w-9 h-9 rounded-lg bg-white border border-stone-300 flex items-center justify-center text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer shadow-xs"
               >
                 <Plus className="w-4 h-4" />
@@ -325,6 +369,23 @@ export default function BookingForm({ onSuccess }: Props) {
             </div>
           </div>
         </div>
+
+        <label className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={advanceAlreadyPaid}
+            onChange={(e) => setAdvanceAlreadyPaid(e.target.checked)}
+            className="mt-0.5 w-4 h-4 rounded border-amber-400 text-orange-600 focus:ring-orange-500"
+          />
+          <span>
+            <span className="block text-sm font-bold text-zinc-900">
+              I have already paid advance (₹{EVENT_DETAILS.adultAdvancePrice}/adult, ₹{EVENT_DETAILS.kidAdvancePrice}/kid)
+            </span>
+            <span className="block text-[11px] text-stone-600 font-medium mt-0.5">
+              Tick this if advance is already paid. Balance payable will show in the total.
+            </span>
+          </span>
+        </label>
 
         <div className="p-4.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs sm:text-sm space-y-2.5 mt-4">
           <div className="text-xs font-extrabold uppercase tracking-widest text-orange-600 border-b border-stone-200 pb-2 flex justify-between">
@@ -355,6 +416,25 @@ export default function BookingForm({ onSuccess }: Props) {
             <span>Total Booking Amount</span>
             <span className="text-orange-600 text-base font-black">₹{pricing.totalAmount}</span>
           </div>
+
+          {advanceAlreadyPaid && (
+            <>
+              <div className="flex justify-between text-emerald-800 font-medium bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <span>
+                  Advance Already Paid
+                  <span className="block text-[11px] font-semibold text-emerald-700">
+                    {pricing.adults} Adult × ₹{EVENT_DETAILS.adultAdvancePrice}
+                    {pricing.kids > 0 ? ` + ${pricing.kids} Kid × ₹${EVENT_DETAILS.kidAdvancePrice}` : ""}
+                  </span>
+                </span>
+                <span className="font-black self-center">₹{pricing.advanceAmount}</span>
+              </div>
+              <div className="flex justify-between text-zinc-900 font-black pt-1">
+                <span>Balance Payable</span>
+                <span className="text-orange-600 text-base font-black">₹{pricing.balanceAmount}</span>
+              </div>
+            </>
+          )}
         </div>
 
         <button
