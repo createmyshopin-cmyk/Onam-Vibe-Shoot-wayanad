@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { User, Baby, ShieldCheck, Sparkles, CheckCircle2 } from "lucide-react";
+import { User, Baby, Sparkles, CheckCircle2 } from "lucide-react";
 import { EVENT_DETAILS } from "@/lib/config";
 
 interface PricingSectionProps {
@@ -19,12 +19,11 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
           Event Pass Pricing
         </h2>
         <p className="text-stone-600 text-sm sm:text-base font-medium max-w-lg mx-auto">
-          Reserve your spot today with a minimal per-person advance payment!
+          Adult ₹999 · Kid (5–11) ₹499 · Under 5 free
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto mb-8">
-        {/* Adult Pricing Card */}
         <div className="glass-card-orange rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden group">
           <div>
             <div className="flex justify-between items-center mb-4">
@@ -37,15 +36,11 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
               </span>
             </div>
 
-            <div className="mb-2">
+            <div className="mb-6">
               <span className="text-4xl sm:text-5xl font-black text-zinc-900">
                 ₹{EVENT_DETAILS.adultPrice}
               </span>
               <span className="text-stone-500 text-sm font-medium ml-1">/ person</span>
-            </div>
-
-            <div className="inline-block bg-orange-100/80 text-orange-900 border border-orange-200 text-xs font-extrabold px-3 py-1 rounded-lg mb-6">
-              ⚡ Advance Lock: ₹{EVENT_DETAILS.adultAdvancePrice} / adult
             </div>
 
             <ul className="space-y-3 text-sm text-stone-700 font-medium mb-8">
@@ -54,9 +49,6 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Grand Traditional Onam Sadya
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> DJ, Music & Dance Floor Access
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Icebreakers & Gift Goodies
@@ -73,7 +65,6 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
           </button>
         </div>
 
-        {/* Kids Pricing Card */}
         <div className="glass-card-green rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden group">
           <div>
             <div className="flex justify-between items-center mb-4">
@@ -84,19 +75,15 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
                 </span>
               </div>
               <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full border border-emerald-200">
-                Age 5 - 11
+                Age 5–11
               </span>
             </div>
 
-            <div className="mb-2">
+            <div className="mb-6">
               <span className="text-4xl sm:text-5xl font-black text-zinc-900">
                 ₹{EVENT_DETAILS.kidPrice}
               </span>
               <span className="text-stone-500 text-sm font-medium ml-1">/ person</span>
-            </div>
-
-            <div className="inline-block bg-emerald-100/80 text-emerald-900 border border-emerald-200 text-xs font-extrabold px-3 py-1 rounded-lg mb-6">
-              ⚡ Advance Lock: ₹{EVENT_DETAILS.kidAdvancePrice} / kid
             </div>
 
             <ul className="space-y-3 text-sm text-stone-700 font-medium mb-8">
@@ -110,7 +97,7 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Games & Celebration Access
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Free entry for kids under 5
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> Age 5 to 11: ₹{EVENT_DETAILS.kidPrice}
               </li>
             </ul>
           </div>
@@ -124,24 +111,17 @@ export default function PricingSection({ onBookClick }: PricingSectionProps) {
         </div>
       </div>
 
-      {/* Advance Payment Banner */}
-      <div className="bg-gradient-to-r from-orange-500 to-amber-600 rounded-2xl p-5 max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-white shadow-md">
-        <div className="flex items-center gap-3 text-left">
-          <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white shrink-0">
-            <ShieldCheck className="w-6 h-6" />
+      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="text-left">
+          <div className="text-emerald-900 font-black text-base">
+            Under 5: Free entry
           </div>
-          <div>
-            <div className="text-white font-black text-base">
-              Per-Person Advance Payment Structure
-            </div>
-            <div className="text-orange-100 text-xs sm:text-sm font-medium">
-              Advance lock: ₹500 per adult & ₹250 per kid. Pay advance via WhatsApp after registering to confirm Entry ID. Balance at venue!
-            </div>
+          <div className="text-emerald-800 text-xs sm:text-sm font-medium">
+            Kids age 5–11 are ₹{EVENT_DETAILS.kidPrice}. Guests under 5 are not charged.
           </div>
         </div>
-        <div className="shrink-0 text-center bg-white/10 px-4 py-2 rounded-xl border border-white/20">
-          <span className="text-sm font-black text-white block">₹500 / Adult</span>
-          <span className="text-sm font-black text-white block">₹250 / Kid</span>
+        <div className="shrink-0 text-center bg-white px-4 py-2 rounded-xl border border-emerald-200">
+          <span className="text-sm font-black text-emerald-800 block">₹0 / Under 5</span>
         </div>
       </div>
     </section>

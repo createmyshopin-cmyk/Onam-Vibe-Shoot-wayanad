@@ -5,8 +5,10 @@ export interface Booking {
   entryId: string;
   name: string;
   whatsapp: string;
+  age?: number;
   adults: number;
   kids: number;
+  under12?: number;
   location: string;
   adultAmount: number;
   kidsAmount: number;
@@ -22,9 +24,12 @@ export interface Booking {
 export interface CreateBookingPayload {
   name: string;
   whatsapp: string;
+  age: number;
   adults: number;
   kids: number;
+  under12: number;
   location: string;
+  advanceAlreadyPaid?: boolean;
 }
 
 export interface CreateBookingResponse {

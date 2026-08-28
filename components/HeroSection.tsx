@@ -1,12 +1,21 @@
 "use client";
 
 import React from "react";
-import { Sparkles, Search, Users, Calendar, HeartHandshake } from "lucide-react";
+import Image from "next/image";
+import { Sparkles, Search, Calendar, HeartHandshake } from "lucide-react";
 
 interface HeroSectionProps {
   onBookClick: () => void;
   onCheckStatusClick: () => void;
 }
+
+const COLLAB_LOGOS = [
+  { src: "/logo/1.jpeg", alt: "Nexora Global LLP" },
+  { src: "/logo/2.jpeg", alt: "The Hill District Club" },
+  { src: "/logo/3.jpeg", alt: "Wayanad Trekking" },
+  { src: "/logo/4.jpeg", alt: "Collaboration partner" },
+  { src: "/logo/5.png", alt: "wayanadan" },
+] as const;
 
 export default function HeroSection({ onBookClick, onCheckStatusClick }: HeroSectionProps) {
   return (
@@ -36,11 +45,16 @@ export default function HeroSection({ onBookClick, onCheckStatusClick }: HeroSec
       </div>
 
       <div className="max-w-4xl mx-auto text-center relative z-10">
-        {/* Festive Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold bg-orange-100/90 text-orange-900 border border-orange-200 mb-6 shadow-sm">
-          <span className="text-orange-600">🌸</span>
-          <span>Kerala&apos;s Biggest Stranger Onam Gathering</span>
-          <span className="text-orange-600">✨</span>
+        {/* Organizer logo */}
+        <div className="flex justify-center mb-5 sm:mb-7">
+          <Image
+            src="/logo/shootwayanad-black.png"
+            alt="Shoot Wayanad"
+            width={4182}
+            height={1730}
+            className="h-11 sm:h-14 w-auto object-contain"
+            priority
+          />
         </div>
 
         {/* Hero Title */}
@@ -58,11 +72,33 @@ export default function HeroSection({ onBookClick, onCheckStatusClick }: HeroSec
           Meet strangers. Make memories. Celebrate Onam together.
         </p>
 
+        {/* Collaboration brands */}
+        <div className="mb-10">
+          <h2 className="text-base sm:text-xl font-extrabold tracking-wide text-zinc-900 mb-5">
+            Collaboration With this Event
+          </h2>
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+            {COLLAB_LOGOS.map((logo) => (
+              <div
+                key={logo.src}
+                className="relative w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden p-2"
+              >
+                <div className="relative w-full h-full">
+                  <Image
+                    src={logo.src}
+                    alt={logo.alt}
+                    fill
+                    className="object-contain"
+                    sizes="112px"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Feature Pill Tags */}
         <div className="flex flex-wrap justify-center items-center gap-2.5 mb-10 text-xs sm:text-sm font-semibold text-zinc-700">
-          <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-stone-200 shadow-xs">
-            <Users className="w-4 h-4 text-orange-600" /> 100+ Youth Strangers
-          </span>
           <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-stone-200 shadow-xs">
             <Calendar className="w-4 h-4 text-emerald-700" /> Onam Season 2026
           </span>
@@ -90,9 +126,8 @@ export default function HeroSection({ onBookClick, onCheckStatusClick }: HeroSec
           </button>
         </div>
 
-        {/* Advance Callout Note */}
         <p className="text-xs text-stone-600 font-semibold mt-4">
-          ⚡ Limited slots! Advance: <span className="text-orange-600 font-bold">₹500 / adult</span> & <span className="text-emerald-700 font-bold">₹250 / kid</span> locks your entry.
+          Adult <span className="text-orange-600 font-bold">₹999</span> · Kid 5–11 <span className="text-emerald-700 font-bold">₹499</span> · Under 5 <span className="text-zinc-800 font-bold">Free</span>
         </p>
       </div>
     </section>

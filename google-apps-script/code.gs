@@ -17,8 +17,7 @@ const SPREADSHEET_ID = "1mpPL1xzvuvzeZXtCdn8dnMj4m2NbCIx7mqLI0IDnR0M";
 
 const ADULT_PRICE = 999;
 const KID_PRICE = 499;
-const ADULT_ADVANCE_PRICE = 500;
-const KID_ADVANCE_PRICE = 250;
+const UNDER12_PRICE = 0;
 
 function doGet(e) {
   const params = e ? e.parameter : {};
@@ -137,21 +136,35 @@ function getOrCreateSheet() {
       "Balance Amount",    // Col K
       "Booking Status",    // Col L
       "Payment Status",    // Col M
-      "Created At"         // Col N
+      "Created At",        // Col N
+      "Age",               // Col O
+      "Under 5"            // Col P
     ]);
 
-    // Apply header formatting
     try {
-      const headerRange = sheet.getRange(1, 1, 1, 14);
+      const headerRange = sheet.getRange(1, 1, 1, 16);
       headerRange.setBackground("#ea580c");
       headerRange.setFontColor("#ffffff");
       headerRange.setFontWeight("bold");
     } catch (err) {
       // Ignore formatting error
     }
+  } else {
+    ensureAgeAndUnder12Columns(sheet);
   }
 
   return sheet;
+}
+
+function ensureAgeAndUnder12Columns(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 16);
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  if (!headers[14] || String(headers[14]).trim() === "") {
+    sheet.getRange(1, 15).setValue("Age");
+  }
+  if (!headers[15] || String(headers[15]).trim() === "" || String(headers[15]).trim() === "Under 12" || String(headers[15]).trim() === "11 & Under") {
+    sheet.getRange(1, 16).setValue("Under 5");
+  }
 }
 
 /**
@@ -176,8 +189,18 @@ function createBooking(data) {
       return { success: false, error: "Name and location are required" };
     }
 
-    const adults = Math.max(1, parseInt(data.adults || 1, 10));
-    const kids = Math.max(0, parseInt(data.kids || 0, 10));
+    const adults = Math.max(0, parseInt(data.adults || 0, 10) || 0);
+    const kids = Math.max(0, parseInt(data.kids || 0, 10) || 0);
+    const under12 = Math.max(0, parseInt(data.under12 || 0, 10) || 0);
+    const age = parseInt(data.age || 0, 10) || 0;
+
+    if (age < 1 || age > 99) {
+      return { success: false, error: "Valid age between 1 and 99 is required" };
+    }
+
+    if (adults + kids + under12 < 1) {
+      return { success: false, error: "At least one guest is required" };
+    }
 
     // 1. Check for duplicates in Column C (WhatsApp Number)
     const existing = findBookingByPhone(sheet, normalizedPhone);
@@ -189,13 +212,13 @@ function createBooking(data) {
       };
     }
 
-    // 2. Server-side price & advance calculation per person
+    // 2. Server-side price: adults 12+ ₹999 + kids 5-11 ₹499; under 5 is free
     const adultAmount = adults * ADULT_PRICE;
     const kidsAmount = kids * KID_PRICE;
-    const totalAmount = adultAmount + kidsAmount;
+    const totalAmount = adultAmount + kidsAmount + (under12 * UNDER12_PRICE);
 
-    const advanceAmount = (adults * ADULT_ADVANCE_PRICE) + (kids * KID_ADVANCE_PRICE);
-    const balanceAmount = Math.max(0, totalAmount - advanceAmount);
+    const advanceAmount = 0;
+    const balanceAmount = totalAmount;
 
     // 3. Generate Next Entry ID safely (SWOV001, SWOV002, ...)
     const nextId = generateNextEntryId(sheet);
@@ -218,15 +241,19 @@ function createBooking(data) {
       balanceAmount,
       bookingStatus,
       paymentStatus,
-      createdAt
+      createdAt,
+      age,
+      under12
     ]);
 
     const newBooking = {
       entryId: nextId,
       name: name,
       whatsapp: normalizedPhone,
+      age: age,
       adults: adults,
       kids: kids,
+      under12: under12,
       location: location,
       adultAmount: adultAmount,
       kidsAmount: kidsAmount,
@@ -289,40 +316,38 @@ function findBookingByPhone(sheet, targetPhone) {
   const lastRow = sheet.getLastRow();
   if (lastRow <= 1) return null; // Only header exists
 
-  const data = sheet.getRange(2, 1, lastRow - 1, 14).getValues();
+  const colCount = Math.max(sheet.getLastColumn(), 16);
+  const data = sheet.getRange(2, 1, lastRow - 1, colCount).getValues();
 
   for (var i = 0; i < data.length; i++) {
     var row = data[i];
     var sheetPhone = normalizePhone(row[2]);
 
     if (sheetPhone === targetPhone) {
-      var adultsCount = Number(row[3]);
-      var kidsCount = Number(row[4]);
+      var adultsCount = Number(row[3]) || 0;
+      var kidsCount = Number(row[4]) || 0;
       var adultAmt = Number(row[6]);
       var kidsAmt = Number(row[7]);
       var totalAmt = Number(row[8]);
-      
-      var advanceAmt = (adultsCount * ADULT_ADVANCE_PRICE) + (kidsCount * KID_ADVANCE_PRICE);
       var paymentStat = row[12] || "Not Paid";
-      
-      var balanceAmt = totalAmt - advanceAmt;
-      if (paymentStat === "Full Paid") {
-        balanceAmt = 0;
-      } else if (paymentStat === "Advance Paid") {
-        balanceAmt = Math.max(0, totalAmt - advanceAmt);
-      }
+      var ageVal = row.length > 14 ? Number(row[14]) || 0 : 0;
+      var under12Count = row.length > 15 ? Number(row[15]) || 0 : 0;
+
+      var balanceAmt = paymentStat === "Full Paid" ? 0 : totalAmt;
 
       return {
         entryId: String(row[0]),
         name: String(row[1]),
         whatsapp: sheetPhone,
+        age: ageVal,
         adults: adultsCount,
         kids: kidsCount,
+        under12: under12Count,
         location: String(row[5]),
         adultAmount: adultAmt,
         kidsAmount: kidsAmt,
         totalAmount: totalAmt,
-        advanceAmount: advanceAmt,
+        advanceAmount: 0,
         balanceAmount: balanceAmt,
         bookingStatus: String(row[11] || "Pending"),
         paymentStatus: String(paymentStat),
@@ -371,6 +396,8 @@ function testScript() {
     whatsapp: "9999988888",
     adults: 2,
     kids: 1,
+    under12: 1,
+    age: 24,
     location: "Test Location"
   });
   Logger.log(JSON.stringify(res));

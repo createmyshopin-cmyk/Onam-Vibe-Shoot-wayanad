@@ -68,10 +68,16 @@ export default function BookingStatusChecker({ onRegisterNowClick }: Props) {
               +91
             </div>
             <input
-              type="tel"
+              type="text"
               required
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="tel-national"
+              enterKeyHint="done"
+              maxLength={10}
+              minLength={10}
               value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
+              onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, "").slice(0, 10))}
               placeholder="Enter WhatsApp number (e.g. 9876543210)"
               className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-stone-50 border border-stone-300 text-zinc-900 placeholder-stone-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 text-sm font-mono font-bold transition-all"
             />

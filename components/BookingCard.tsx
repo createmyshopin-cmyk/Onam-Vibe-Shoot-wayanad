@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Booking } from "@/lib/types";
 import { generateWhatsAppLink } from "@/lib/whatsapp";
 import BookingStatusBadge from "./BookingStatusBadge";
@@ -26,24 +26,14 @@ export default function BookingCard({
 }: BookingCardProps) {
   const whatsappLink = generateWhatsAppLink(booking);
 
-  const safeAdults = Math.max(1, booking.adults || 1);
+  const safeAdults = Math.max(0, booking.adults || 0);
   const safeKids = Math.max(0, booking.kids || 0);
+  const safeUnder12 = Math.max(0, booking.under12 || 0);
 
   const calculatedAdultTotal = booking.adultAmount || safeAdults * 999;
   const calculatedKidsTotal = booking.kidsAmount || safeKids * 499;
 
-  const adultAdvancePart = safeAdults * 500;
-  const kidAdvancePart = safeKids * 250;
-  const calculatedAdvanceTotal = booking.advanceAmount || (adultAdvancePart + kidAdvancePart);
-
-  const calculatedBalance = Math.max(
-    0,
-    booking.balanceAmount !== undefined
-      ? booking.balanceAmount
-      : (booking.totalAmount || calculatedAdultTotal + calculatedKidsTotal) - calculatedAdvanceTotal
-  );
-
-  const totalPacks = safeAdults + safeKids;
+  const totalPacks = safeAdults + safeKids + safeUnder12;
 
   return (
     <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-stone-200/90 text-left relative overflow-hidden transition-all duration-300 hover:shadow-2xl">
@@ -98,7 +88,10 @@ export default function BookingCard({
       <div className="grid grid-cols-2 gap-3 mb-5 bg-stone-50 rounded-2xl p-4 border border-stone-200 text-sm">
         <div>
           <span className="text-stone-500 text-xs font-bold block">Name</span>
-          <span className="text-zinc-900 font-extrabold text-base capitalize">{booking.name}</span>
+          <span className="text-zinc-900 font-extrabold text-base capitalize">
+            {booking.name}
+            {booking.age ? ` · ${booking.age} yrs` : ""}
+          </span>
         </div>
 
         <div>
@@ -118,18 +111,18 @@ export default function BookingCard({
             <Users className="w-3 h-3 text-emerald-600" /> Members / Packs
           </span>
           <span className="text-zinc-800 font-extrabold">
-            {safeAdults} Adult{safeAdults > 1 ? "s" : ""}
-            {safeKids > 0 ? ` · ${safeKids} Kid${safeKids > 1 ? "s" : ""}` : ""}
+            {safeAdults} Adult{safeAdults !== 1 ? "s" : ""}
+            {safeKids > 0 ? ` · ${safeKids} Kid${safeKids > 1 ? "s" : ""} (5–11)` : ""}
+            {safeUnder12 > 0 ? ` · ${safeUnder12} Under 5` : ""}
           </span>
         </div>
       </div>
 
-      {/* Financial Summary & Per-Person Advance Breakdown */}
       <div className="space-y-2.5 mb-5 p-4 rounded-2xl bg-orange-50/60 border border-orange-200 text-sm">
         <div className="text-xs font-extrabold uppercase tracking-widest text-orange-700 pb-1.5 border-b border-orange-200 flex justify-between items-center">
-          <span>Passes & Advance Summary</span>
+          <span>Pass Summary</span>
           <span className="bg-orange-100 text-orange-800 border border-orange-300 px-2 py-0.5 rounded-full text-[10px] font-black">
-            {totalPacks} Pack{totalPacks > 1 ? "s" : ""} Total
+            {totalPacks} Pack{totalPacks !== 1 ? "s" : ""} Total
           </span>
         </div>
 
@@ -140,30 +133,21 @@ export default function BookingCard({
 
         {safeKids > 0 && (
           <div className="flex justify-between text-stone-700 text-xs font-semibold">
-            <span>Kids Passes ({safeKids} × ₹499):</span>
+            <span>Kids 5–11 ({safeKids} × ₹499):</span>
             <span className="font-bold text-zinc-900">₹{calculatedKidsTotal}</span>
+          </div>
+        )}
+
+        {safeUnder12 > 0 && (
+          <div className="flex justify-between text-emerald-800 text-xs font-semibold">
+            <span>Under 5 ({safeUnder12}):</span>
+            <span className="font-bold text-emerald-700">Free</span>
           </div>
         )}
 
         <div className="flex justify-between text-stone-900 font-black text-sm pt-1 border-t border-orange-200/80">
           <span>Total Booking Amount:</span>
           <span className="text-orange-600 text-base">₹{booking.totalAmount || calculatedAdultTotal + calculatedKidsTotal}</span>
-        </div>
-
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-2">
-          <div className="flex justify-between items-center font-extrabold text-emerald-950 text-sm">
-            <span>Advance Amount Required Now:</span>
-            <span className="text-emerald-700 text-lg font-black">₹{calculatedAdvanceTotal}</span>
-          </div>
-          <p className="text-[11px] text-emerald-700 font-bold mt-0.5">
-            Calculation: {safeAdults} Adult{safeAdults > 1 ? "s" : ""} × ₹500
-            {safeKids > 0 ? ` + ${safeKids} Kid${safeKids > 1 ? "s" : ""} × ₹250` : ""}
-          </p>
-        </div>
-
-        <div className="flex justify-between text-stone-900 font-extrabold text-sm pt-1">
-          <span>Balance Payable at Venue:</span>
-          <span className="text-zinc-900 font-black text-base">₹{calculatedBalance}</span>
         </div>
       </div>
 

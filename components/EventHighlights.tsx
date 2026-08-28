@@ -1,5 +1,5 @@
 import React from "react";
-import { Utensils, Music, Trophy, Sparkles, Smile, Flame } from "lucide-react";
+import { Utensils, Trophy, Sparkles, Smile, Flame } from "lucide-react";
 
 export default function EventHighlights() {
   const highlights = [
@@ -22,11 +22,6 @@ export default function EventHighlights() {
       icon: Smile,
       title: "Stranger Socializing",
       description: "Fun icebreakers designed to break the awkwardness and turn strangers into best friends.",
-    },
-    {
-      icon: Music,
-      title: "Festive Beats & DJ Night",
-      description: "High-energy Kerala folk beats mixed with modern youth anthems & open dance floor.",
     },
     {
       icon: Flame,

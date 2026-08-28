@@ -6,9 +6,17 @@ export async function POST(request: Request) {
   try {
     const body: CreateBookingPayload = await request.json();
 
-    if (!body.name || !body.whatsapp || !body.location) {
+    if (!body.name || !body.whatsapp || !body.location || body.age === undefined || body.age === null) {
       return NextResponse.json(
         { success: false, error: "Please fill in all required fields." },
+        { status: 400 }
+      );
+    }
+
+    const age = Number(body.age);
+    if (!Number.isFinite(age) || age < 1 || age > 99) {
+      return NextResponse.json(
+        { success: false, error: "Please provide a valid age between 1 and 99." },
         { status: 400 }
       );
     }
@@ -30,8 +38,10 @@ export async function POST(request: Request) {
           action: "createBooking",
           name: body.name.trim(),
           whatsapp: normalizedPhone,
+          age: String(age),
           adults: String(body.adults),
           kids: String(body.kids),
+          under12: String(body.under12 || 0),
           location: body.location.trim(),
         });
 
@@ -83,7 +93,7 @@ export async function POST(request: Request) {
     }
 
     // High-availability fallback response
-    const pricing = calculateBookingPrice(body.adults, body.kids);
+    const pricing = calculateBookingPrice(body.adults, body.kids, body.under12 || 0);
     const mockEntryId = `SWOV${Math.floor(100 + Math.random() * 900)}`;
 
     return NextResponse.json({
@@ -95,8 +105,10 @@ export async function POST(request: Request) {
         entryId: mockEntryId,
         name: body.name.trim(),
         whatsapp: normalizedPhone,
+        age,
         adults: pricing.adults,
         kids: pricing.kids,
+        under12: pricing.under12,
         location: body.location.trim(),
         adultAmount: pricing.adultAmount,
         kidsAmount: pricing.kidsAmount,

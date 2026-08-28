@@ -38,10 +38,7 @@ export default function Home() {
   return (
     <main className="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-emerald-950">
       <div>
-        <Header
-          onBookClick={scrollToRegister}
-          onCheckStatusClick={strokeToCheckStatus}
-        />
+        <Header onBookClick={scrollToRegister} />
 
         <HeroSection
           onBookClick={scrollToRegister}

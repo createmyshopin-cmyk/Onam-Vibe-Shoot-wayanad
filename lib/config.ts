@@ -4,11 +4,24 @@ export const EVENT_DETAILS = {
   year: "2026",
   adultPrice: 999,
   kidPrice: 499,
+  under12Price: 0,
+  adultMinAge: 12,
+  kidMinAge: 5,
+  kidMaxAge: 11,
   adultAdvancePrice: 500,
   kidAdvancePrice: 250,
   defaultWhatsApp: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "917356615100",
   scriptUrl: process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || "",
 };
+
+export type AgePassBand = "under5" | "kid" | "adult";
+
+export function getAgePassBand(age: number): AgePassBand | null {
+  if (!Number.isFinite(age) || age < 1) return null;
+  if (age < EVENT_DETAILS.kidMinAge) return "under5";
+  if (age <= EVENT_DETAILS.kidMaxAge) return "kid";
+  return "adult";
+}
 
 /**
  * Normalizes Indian phone numbers into a standard 10-digit format.
@@ -37,25 +50,34 @@ export function validateWhatsAppNumber(phone: string): boolean {
   return /^[6-9]\d{9}$/.test(normalized);
 }
 
-export function calculateBookingPrice(adults: number, kids: number) {
-  const safeAdults = Math.max(1, adults || 1);
+export function calculateBookingPrice(
+  adults: number,
+  kids: number,
+  under12: number = 0,
+  advanceAlreadyPaid: boolean = false
+) {
+  const safeAdults = Math.max(0, adults || 0);
   const safeKids = Math.max(0, kids || 0);
+  const safeUnder12 = Math.max(0, under12 || 0);
 
+  // Adult 12+: ₹999 · Kid age 5-11: ₹499 · Under 5: free
   const adultAmount = safeAdults * EVENT_DETAILS.adultPrice;
   const kidsAmount = safeKids * EVENT_DETAILS.kidPrice;
-  const totalAmount = adultAmount + kidsAmount;
+  const under12Amount = safeUnder12 * EVENT_DETAILS.under12Price;
+  const totalAmount = adultAmount + kidsAmount + under12Amount;
 
-  const adultAdvance = safeAdults * EVENT_DETAILS.adultAdvancePrice;
-  const kidsAdvance = safeKids * EVENT_DETAILS.kidAdvancePrice;
+  const adultAdvance = advanceAlreadyPaid ? safeAdults * EVENT_DETAILS.adultAdvancePrice : 0;
+  const kidsAdvance = advanceAlreadyPaid ? safeKids * EVENT_DETAILS.kidAdvancePrice : 0;
   const advanceAmount = adultAdvance + kidsAdvance;
-
   const balanceAmount = Math.max(0, totalAmount - advanceAmount);
 
   return {
     adults: safeAdults,
     kids: safeKids,
+    under12: safeUnder12,
     adultAmount,
     kidsAmount,
+    under12Amount,
     totalAmount,
     adultAdvance,
     kidsAdvance,
